@@ -62,11 +62,11 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: "poetry"
 
-      - name: Install dependencies
-        run: poetry install
+      - name: Install runtime dependencies
+        run: poetry install --only main
 
-      - name: check licenses used by project in pyproject.toml
-        run: poetry run liccheck -s pyproject.toml
+      - name: check licenses of runtime dependencies against pyproject.toml
+        run: pipx run --spec pip-licenses==6.0.2 pip-licenses --python "$(poetry env info --executable)"
 
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
