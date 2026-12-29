@@ -23,6 +23,10 @@ updates:
       timezone: "Europe/Amsterdam"
     labels:
       - "dependencies"
+    ignore:
+      # liccheck needs pkg_resources, which setuptools removed in v82
+      - dependency-name: "setuptools"
+        versions: [">=82"]
     groups:
       allpippackages:
         patterns:
