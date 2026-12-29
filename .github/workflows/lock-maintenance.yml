@@ -3,8 +3,10 @@ name: Lock file maintenance
 # Dependabot only updates direct dependencies, and transitive ones only when
 # they have a security advisory. This refreshes the whole poetry.lock weekly.
 #
-# The PR is created with a GitHub App token, because PRs created with the
+# The PR is created with a personal access token, because PRs created with the
 # default GITHUB_TOKEN do not trigger CI, so the required checks never run.
+# GITHUB_TOKEN then approves it and enables auto-merge, like automerge.yml does
+# for Dependabot. That only works because the PR author is the PAT owner.
 on:
   schedule:
     - cron: "0 7 * * 1" # Monday 08:00 Europe/Amsterdam (winter time)
@@ -16,37 +18,61 @@ env:
 jobs:
   refresh-lockfile:
     runs-on: ubuntu-latest
-    if: vars.LOCK_MAINTENANCE_APP_ID != ''
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      # Secrets cannot be used in a job-level if, so skip the steps instead
+      HAS_TOKEN: ${{ secrets.LOCK_MAINTENANCE_TOKEN != '' }}
     steps:
-      - name: Create GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@v3
-        with:
-          app-id: ${{ vars.LOCK_MAINTENANCE_APP_ID }}
-          private-key: ${{ secrets.LOCK_MAINTENANCE_APP_PRIVATE_KEY }}
+      - name: Skip without LOCK_MAINTENANCE_TOKEN
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::LOCK_MAINTENANCE_TOKEN is not set, skipping lock file maintenance"
 
       - uses: actions/checkout@v7
+        if: env.HAS_TOKEN == 'true'
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ secrets.LOCK_MAINTENANCE_TOKEN }}
 
       - name: Install poetry
+        if: env.HAS_TOKEN == 'true'
         run: pipx install poetry
 
       - name: Set up Python ${{ env.PYTHON_VERSION }}
+        if: env.HAS_TOKEN == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Refresh poetry.lock
+        if: env.HAS_TOKEN == 'true'
         run: poetry update --lock
 
       - name: Create pull request
+        id: cpr
+        if: env.HAS_TOKEN == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ secrets.LOCK_MAINTENANCE_TOKEN }}
           branch: lock-file-maintenance/poetry
           delete-branch: true
           commit-message: "Refresh poetry.lock"
           title: "Refresh poetry.lock"
           body: |
             Weekly refresh of all dependencies in `poetry.lock` within the ranges in `pyproject.toml`, including transitive dependencies that Dependabot does not update.
+
+            Approved and set to auto-merge by the lock file maintenance workflow; it merges once all required checks pass.
+
+      - name: Approve pull request
+        if: steps.cpr.outputs.pull-request-url != ''
+        run: gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable auto-merge
+        if: steps.cpr.outputs.pull-request-url != ''
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
