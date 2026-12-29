@@ -931,25 +931,6 @@ pygments = ">=2.15"
 dev = ["argcomplete", "asynctest", "attrs (>=23.1)", "coverage (>=7.5)", "hypothesis (>=6.75)", "mock", "numpy (>=1.26)", "pexpect (>=4.9)", "pytest-xdist (>=3.5)", "pyyaml", "requests", "setuptools", "xmlschema"]
 
 [[package]]
-name = "pytest-httpx"
-version = "0.36.2"
-description = "Send responses to httpx."
-optional = false
-python-versions = ">=3.10"
-groups = ["test"]
-files = [
-    {file = "pytest_httpx-0.36.2-py3-none-any.whl", hash = "sha256:d42ebd5679442dc7bfb0c48e0767b6562e9bc4534d805127b0084171886a5e22"},
-    {file = "pytest_httpx-0.36.2.tar.gz", hash = "sha256:05a56527484f7f4e8c856419ea379b8dc359c36801c4992fdb330f294c690356"},
-]
-
-[package.dependencies]
-httpx = "==0.28.*"
-pytest = "==9.*"
-
-[package.extras]
-testing = ["pytest-asyncio (==1.*)", "pytest-cov (==7.*)"]
-
-[[package]]
 name = "pytest-playwright"
 version = "0.10.0"
 description = "A pytest wrapper with fixtures for Playwright to automate web browsers"
@@ -1423,4 +1404,4 @@ python-discovery = ">=1.9.2"
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12"
-content-hash = "7b50b28c1af14608ce030493f76c57b5da3898494dcd258bb30705198aed4ec1"
+content-hash = "dda172f52ec358b78845da2abe97ede75a065fdbbc34a580917a74a35328f25f"
