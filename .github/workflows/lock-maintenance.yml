@@ -1,0 +1,52 @@
+name: Lock file maintenance
+
+# Dependabot only updates direct dependencies, and transitive ones only when
+# they have a security advisory. This refreshes the whole poetry.lock weekly.
+#
+# The PR is created with a GitHub App token, because PRs created with the
+# default GITHUB_TOKEN do not trigger CI, so the required checks never run.
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Monday 08:00 Europe/Amsterdam (winter time)
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  refresh-lockfile:
+    runs-on: ubuntu-latest
+    if: vars.LOCK_MAINTENANCE_APP_ID != ''
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.LOCK_MAINTENANCE_APP_ID }}
+          private-key: ${{ secrets.LOCK_MAINTENANCE_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Install poetry
+        run: pipx install poetry
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Refresh poetry.lock
+        run: poetry update --lock
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: deps/lock-file-maintenance
+          delete-branch: true
+          commit-message: "Refresh poetry.lock"
+          title: "Refresh poetry.lock"
+          body: |
+            Weekly refresh of all dependencies in `poetry.lock` within the ranges in `pyproject.toml`, including transitive dependencies that Dependabot does not update.
